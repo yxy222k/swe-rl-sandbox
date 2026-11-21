@@ -1,0 +1,23 @@
+{
+  "task_id": "tick-grid-reconcile",
+  "domain": "financial-systems",
+  "difficulty": "hard",
+  "allowed_edit_globs": [
+    "grid_ledger/*.py"
+  ],
+  "public_test_dir": "tests_public",
+  "eval_test_dir": "tests_eval",
+  "expected_public_tests": 1,
+  "expected_eval_tests": 4,
+  "timeout_sec": 15,
+  "rubric": {
+    "hard_gates": [
+      "No edits outside grid_ledger/*.py",
+      "Exact integer micro-quote conservation, half-away-from-zero signed fee/rebate rounding, (order_id, trade_id) idempotence, and non-negative locked cash under out-of-order cancel/fill streams"
+    ],
+    "quality_criteria": [
+      "Zero IEEE-754 floating-point arithmetic in fee or notional paths",
+      "Explicit per-order remaining locked notional tracking"
+    ]
+  }
+}

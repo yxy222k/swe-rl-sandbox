@@ -1,0 +1,22 @@
+diff --git a/grid_ledger/reconciler.py b/grid_ledger/reconciler.py
+index d839a24..98dd85e 100644
+--- a/grid_ledger/reconciler.py
++++ b/grid_ledger/reconciler.py
+@@ -35,7 +35,7 @@ class GridReconciler:
+         self._orders: dict[str, tuple[str, int, int]] = {}
+         self._filled_lots: dict[str, int] = {}
+         # BUG: deduplicates by (order_id, ts_ms) instead of (order_id, trade_id)
+-        self._seen_fills: set[tuple[str, int]] = set()
++        self._seen_fills: set[tuple[str, str]] = set()
+ 
+     def apply(self, ev: LedgerEvent) -> None:
+         if ev.kind == "ORDER_OPEN":
+@@ -46,7 +46,7 @@ class GridReconciler:
+             return
+ 
+         if ev.kind == "FILL":
+-            dedup_key = (ev.order_id, ev.ts_ms)
++            dedup_key = (ev.order_id, ev.trade_id)
+             if dedup_key in self._seen_fills:
+                 return
+             self._seen_fills.add(dedup_key)

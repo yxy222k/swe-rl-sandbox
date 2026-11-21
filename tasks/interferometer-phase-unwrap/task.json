@@ -1,0 +1,23 @@
+{
+  "task_id": "interferometer-phase-unwrap",
+  "domain": "scientific-computing",
+  "difficulty": "hard",
+  "allowed_edit_globs": [
+    "metrology_pipeline/*.py"
+  ],
+  "public_test_dir": "tests_public",
+  "eval_test_dir": "tests_eval",
+  "expected_public_tests": 2,
+  "expected_eval_tests": 5,
+  "timeout_sec": 15,
+  "rubric": {
+    "hard_gates": [
+      "No edits outside metrology_pipeline/*.py",
+      "All 5 hidden metrology invariants pass (masked sheet continuity, sharp step edge, schema v2 thermal physics, cross-channel isolation, seeded randomized trials)"
+    ],
+    "quality_criteria": [
+      "O(N) single-pass masked unwrapping without spatial smoothing filters",
+      "Stateless per-frame piston baseline calculation"
+    ]
+  }
+}
