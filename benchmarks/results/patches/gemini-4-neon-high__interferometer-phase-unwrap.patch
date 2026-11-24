@@ -1,0 +1,96 @@
+diff --git a/metrology_pipeline/calibration.py b/metrology_pipeline/calibration.py
+index 386eb87..506cb43 100644
+--- a/metrology_pipeline/calibration.py
++++ b/metrology_pipeline/calibration.py
+@@ -34,8 +34,8 @@ def compensate_thermal_drift(
+     if profile.schema_version == 1:
+         drift_nm = profile.temp_coeff_nm_per_c * delta_t
+     elif profile.schema_version == 2:
+-        # BUG: treats rad/C directly as nm/C and uses abs(delta_t)
+-        drift_nm = profile.temp_coeff_rad_per_c * abs(delta_t)
++        drift_rad = profile.temp_coeff_rad_per_c * delta_t
++        drift_nm = phase_to_height_nm(drift_rad, profile.wavelength_nm)
+     else:
+         raise ValueError(f"Unsupported calibration schema_version: {profile.schema_version}")
+ 
+diff --git a/metrology_pipeline/pipeline.py b/metrology_pipeline/pipeline.py
+index 3538462..715b954 100644
+--- a/metrology_pipeline/pipeline.py
++++ b/metrology_pipeline/pipeline.py
+@@ -20,8 +20,6 @@ class SurfacePipeline:
+     def __init__(self, profile: CalibrationProfile, baseline_zero: bool = True) -> None:
+         self.profile = profile
+         self.baseline_zero = baseline_zero
+-        # BUG: shared mutable offset leaks piston baseline from frame 0 into subsequent channels
+-        self._cached_origin_nm: float | None = None
+ 
+     def process_frame(self, frame: FrameInput) -> list[float]:
+         unwrapped = unwrap_line_masked(
+@@ -40,15 +38,15 @@ class SurfacePipeline:
+         if not self.baseline_zero or not heights:
+             return heights
+ 
+-        if self._cached_origin_nm is None:
+-            for h in heights:
+-                if not math.isnan(h):
+-                    self._cached_origin_nm = h
+-                    break
++        origin_nm: float | None = None
++        for h in heights:
++            if not math.isnan(h):
++                origin_nm = h
++                break
+ 
+-        if self._cached_origin_nm is None:
++        if origin_nm is None:
+             return heights
+-        return [math.nan if math.isnan(h) else (h - self._cached_origin_nm) for h in heights]
++        return [math.nan if math.isnan(h) else (h - origin_nm) for h in heights]
+ 
+     def process_batch(self, frames: Iterable[FrameInput]) -> dict[str, list[float]]:
+         return {frame.channel_id: self.process_frame(frame) for frame in frames}
+diff --git a/metrology_pipeline/unwrap.py b/metrology_pipeline/unwrap.py
+index 0f8b07d..7146b66 100644
+--- a/metrology_pipeline/unwrap.py
++++ b/metrology_pipeline/unwrap.py
+@@ -22,21 +22,26 @@ def unwrap_line_masked(
+     if not wrapped_phase:
+         return []
+ 
+-    # BUG: advances prev_wrapped and accumulator even on low-modulation noise pixels,
+-    # and emits noisy numeric values instead of math.nan at invalid indices.
+     out: list[float] = []
+-    acc = float(wrapped_phase[0])
+-    prev = float(wrapped_phase[0])
+-    out.append(acc)
+-
+-    for idx in range(1, len(wrapped_phase)):
+-        phi = float(wrapped_phase[idx])
+-        delta = _wrap_to_pi(phi - prev)
+-        acc += delta
+-        prev = phi
+-        if modulation[idx] < min_modulation:
+-            out.append(acc)
++    prev_valid: float | None = None
++    wrap_count = 0
++    two_pi = 2.0 * math.pi
++
++    for raw_phi, raw_mod in zip(wrapped_phase, modulation):
++        phi = float(raw_phi)
++        mod = float(raw_mod)
++        if math.isnan(mod) or mod < min_modulation or math.isnan(phi):
++            out.append(math.nan)
++            continue
++
++        if prev_valid is None:
++            prev_valid = phi
++            out.append(phi)
+         else:
+-            out.append(acc)
++            diff = phi - prev_valid
++            delta = _wrap_to_pi(diff)
++            wrap_count += round((delta - diff) / two_pi)
++            prev_valid = phi
++            out.append(phi + wrap_count * two_pi)
+ 
+     return out

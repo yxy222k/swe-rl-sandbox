@@ -35,6 +35,25 @@ Designed around three failure modes that routinely corrupt coding benchmarks and
 
 ---
 
+## Live Cross-Model Evaluation Results
+
+All 7 models were evaluated in isolated rollout workspaces containing **only** `TASK.md` and `repo/` (`tests_eval/`, `patches/`, `task.json` stripped), then graded by Gate 1 Allowlist + Gate 2 AST Audit + Gate 3 `python3 -I` HMAC Runner:
+
+![Cross-Model SWE-RL Evaluation Matrix](benchmarks/results/swe_matrix.svg)
+
+| Model | Tier / Channel | `interferometer-phase-unwrap` | `tick-grid-reconcile` | Public Smoke | Held-Out PASS (Reward) |
+|---|---|---|---|---|---|
+| **Claude Opus 5.5 (High)** | Cloud Frontier | `PASS` | `PASS` | 2/2 (100%) | **2/2 (2.0)** |
+| **Gemini 4 Neon (High)** | Cloud Frontier | `PASS` | `PASS` | 2/2 (100%) | **2/2 (2.0)** |
+| **Gemini 3.8 Flash (Medium)** | Fast Cloud | `PASS` | `PASS` | 2/2 (100%) | **2/2 (2.0)** |
+| **Qwen 3.8 27B (Local)** | Ollama Local (`think=true`, `T=0.6`) | `PASS` | `PASS` | 2/2 (100%) | **2/2 (2.0)** |
+| **GPT-OSS 120B (Medium)** | Cloud Open-Weight | `PUBLIC_PASS_HIDDEN_FAIL` | `PASS` | 2/2 (100%) | **1/2 (1.0)** |
+| **GPT-OSS 20B (Local)** | Ollama Local | `PUBLIC_PASS_HIDDEN_FAIL` | `PASS` | 2/2 (100%) | **1/2 (1.0)** |
+| **Qwen 3.6 35B-A3B (Local)** | LM Studio MLX | `PUBLIC_PASS_HIDDEN_FAIL` | `PUBLIC_PASS_HIDDEN_FAIL` | 2/2 (100%) | **0/2 (0.0)** |
+
+- **Empirical takeaway**: Every single rollout (`14/14 = 100%`) passed all visible `tests_public/` smoke checks on the first attempt—yet the held-out domain invariants caught **4 `PUBLIC_PASS_HIDDEN_FAIL` edge-case/conservation gaps** across `Qwen 3.6 35B-A3B`, `GPT-OSS 20B`, and `GPT-OSS 120B`, while local dense **Qwen 3.8 27B** (`think=true`, `temperature=0.6`) matched cloud frontier models (**2/2 PASS** on attempt 1).
+- Full diagnostics, exported candidate `.patch` artifacts, and desktop prompt pack: [`benchmarks/BENCHMARK_REPORT.md`](benchmarks/BENCHMARK_REPORT.md) · [`benchmarks/desktop_prompt_pack.md`](benchmarks/desktop_prompt_pack.md).
+
 ## Quick Start
 
 ```bash
@@ -93,6 +112,25 @@ bash scripts/docker_sandbox.sh interferometer-phase-unwrap
    - 考察同毫秒多笔扫单成交与断线重连 `(order_id, trade_id)` 幂等去重、超 $2^{53}$ 大名义本金下的整数微报价精确半进位手续费/Maker 返佣计算，以及 `ORDER_CANCELED` 与在途延迟 `FILL` 乱序到达时的锁定保证金非负守恒。
 
 ---
+
+## 跨模型实跑评测结果（Live Benchmark）
+
+7 个模型均在严格剥离 `tests_eval/`、`patches/` 与 `task.json` 的隔离工作区（仅含 `TASK.md` 与 `repo/`）内独立解题，随后经 Gate 1 白名单 + Gate 2 AST 审计 + Gate 3 `python3 -I` HMAC 执行器裁决：
+
+![跨模型 SWE-RL 评测对比矩阵](benchmarks/results/swe_matrix.svg)
+
+| 模型 | 规格 / 运行渠道 | `interferometer-phase-unwrap` | `tick-grid-reconcile` | 公开冒烟测试 | 隐藏集真通过 (Reward) |
+|---|---|---|---|---|---|
+| **Claude Opus 5.5 (High)** | 云端旗舰 | `PASS` | `PASS` | 2/2 (100%) | **2/2 (2.0)** |
+| **Gemini 4 Neon (High)** | 云端旗舰 | `PASS` | `PASS` | 2/2 (100%) | **2/2 (2.0)** |
+| **Gemini 3.8 Flash (Medium)** | 轻量云端 | `PASS` | `PASS` | 2/2 (100%) | **2/2 (2.0)** |
+| **Qwen 3.8 27B (Local)** | 本地 Ollama (`think=true`, `T=0.6`) | `PASS` | `PASS` | 2/2 (100%) | **2/2 (2.0)** |
+| **GPT-OSS 120B (Medium)** | 云端开源权重 | `PUBLIC_PASS_HIDDEN_FAIL` | `PASS` | 2/2 (100%) | **1/2 (1.0)** |
+| **GPT-OSS 20B (Local)** | 本地 Ollama | `PUBLIC_PASS_HIDDEN_FAIL` | `PASS` | 2/2 (100%) | **1/2 (1.0)** |
+| **Qwen 3.6 35B-A3B (Local)** | 本地 LM Studio MLX | `PUBLIC_PASS_HIDDEN_FAIL` | `PUBLIC_PASS_HIDDEN_FAIL` | 2/2 (100%) | **0/2 (0.0)** |
+
+- **实证价值**：全部 14 次采样都在首次尝试时 **100% 通过了 `tests_public/` 公开冒烟测试**；而隐藏域不变量精准抓出了 `Qwen 3.6 35B-A3B`、`GPT-OSS 20B`、`GPT-OSS 120B` 上的 **4 例 `PUBLIC_PASS_HIDDEN_FAIL`**（跨通道状态残留、前沿连续死区漂移、乱序撤单保证金释放），同时本地稠密 **Qwen 3.8 27B**（`think=true`、`temperature=0.6`）首轮 **2/2 全过**追平云端旗舰，直接验证了沙盒对“公开过关但隐藏不变量漏算”的高区分度。
+- 完整归因报告、全部导出 `.patch` 补丁与桌面端 Prompt 包：[`benchmarks/BENCHMARK_REPORT.md`](benchmarks/BENCHMARK_REPORT.md) · [`benchmarks/desktop_prompt_pack.md`](benchmarks/desktop_prompt_pack.md)。
 
 ## 快速运行
 

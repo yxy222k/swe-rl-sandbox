@@ -1,0 +1,131 @@
+diff --git a/metrology_pipeline/calibration.py b/metrology_pipeline/calibration.py
+index 386eb87..b53ddf6 100644
+--- a/metrology_pipeline/calibration.py
++++ b/metrology_pipeline/calibration.py
+@@ -34,8 +34,10 @@ def compensate_thermal_drift(
+     if profile.schema_version == 1:
+         drift_nm = profile.temp_coeff_nm_per_c * delta_t
+     elif profile.schema_version == 2:
+-        # BUG: treats rad/C directly as nm/C and uses abs(delta_t)
+-        drift_nm = profile.temp_coeff_rad_per_c * abs(delta_t)
++        # rad/C optical phase -> nm surface height (double-pass): lambda / (4 pi)
++        drift_nm = (
++            profile.wavelength_nm / (4.0 * math.pi)
++        ) * profile.temp_coeff_rad_per_c * delta_t
+     else:
+         raise ValueError(f"Unsupported calibration schema_version: {profile.schema_version}")
+ 
+diff --git a/metrology_pipeline/pipeline.py b/metrology_pipeline/pipeline.py
+index 3538462..7ed7c12 100644
+--- a/metrology_pipeline/pipeline.py
++++ b/metrology_pipeline/pipeline.py
+@@ -20,8 +20,6 @@ class SurfacePipeline:
+     def __init__(self, profile: CalibrationProfile, baseline_zero: bool = True) -> None:
+         self.profile = profile
+         self.baseline_zero = baseline_zero
+-        # BUG: shared mutable offset leaks piston baseline from frame 0 into subsequent channels
+-        self._cached_origin_nm: float | None = None
+ 
+     def process_frame(self, frame: FrameInput) -> list[float]:
+         unwrapped = unwrap_line_masked(
+@@ -40,15 +38,16 @@ class SurfacePipeline:
+         if not self.baseline_zero or not heights:
+             return heights
+ 
+-        if self._cached_origin_nm is None:
+-            for h in heights:
+-                if not math.isnan(h):
+-                    self._cached_origin_nm = h
+-                    break
++        # Per-frame piston zeroing: no state is shared across frames/channels.
++        origin_nm: float | None = None
++        for h in heights:
++            if not math.isnan(h):
++                origin_nm = h
++                break
+ 
+-        if self._cached_origin_nm is None:
+-            return heights
+-        return [math.nan if math.isnan(h) else (h - self._cached_origin_nm) for h in heights]
++        if origin_nm is None:
++            return [math.nan] * len(heights)
++        return [math.nan if math.isnan(h) else (h - origin_nm) for h in heights]
+ 
+     def process_batch(self, frames: Iterable[FrameInput]) -> dict[str, list[float]]:
+         return {frame.channel_id: self.process_frame(frame) for frame in frames}
+diff --git a/metrology_pipeline/unwrap.py b/metrology_pipeline/unwrap.py
+index 0f8b07d..18cf684 100644
+--- a/metrology_pipeline/unwrap.py
++++ b/metrology_pipeline/unwrap.py
+@@ -5,38 +5,53 @@ from typing import Sequence
+ 
+ 
+ def _wrap_to_pi(delta: float) -> float:
+-    wrapped = (delta + math.pi) % (2.0 * math.pi) - math.pi
++    """Wrap a phase difference into (-pi, pi].
++
++    Differences already inside [-pi, pi] are returned unchanged (exactly), so only
++    jumps strictly exceeding pi in magnitude are corrected by multiples of 2*pi.
++    """
++    if -math.pi <= delta <= math.pi:
++        return delta
++    wrapped = ((delta + math.pi) % (2.0 * math.pi)) - math.pi
+     if wrapped == -math.pi and delta > 0:
+         return math.pi
+     return wrapped
+ 
+ 
++def _is_valid(phi: float, mod: float, min_modulation: float) -> bool:
++    # NaN modulation / non-finite phase are treated as invalid samples.
++    return (mod >= min_modulation) and math.isfinite(phi)
++
++
+ def unwrap_line_masked(
+     wrapped_phase: Sequence[float],
+     modulation: Sequence[float],
+     min_modulation: float = 0.15,
+ ) -> list[float]:
+-    """Unwrap 1D wrapped phase (radians) while ignoring low-modulation dead pixels."""
++    """Unwrap 1D wrapped phase (radians) while ignoring low-modulation dead pixels.
++
++    The phase accumulator is carried strictly across valid samples
++    (``modulation >= min_modulation``); invalid samples are emitted as ``math.nan``
++    and never update the running phase reference.
++    """
+     if len(wrapped_phase) != len(modulation):
+         raise ValueError("wrapped_phase and modulation must have identical length")
+-    if not wrapped_phase:
+-        return []
+ 
+-    # BUG: advances prev_wrapped and accumulator even on low-modulation noise pixels,
+-    # and emits noisy numeric values instead of math.nan at invalid indices.
+     out: list[float] = []
+-    acc = float(wrapped_phase[0])
+-    prev = float(wrapped_phase[0])
+-    out.append(acc)
+-
+-    for idx in range(1, len(wrapped_phase)):
+-        phi = float(wrapped_phase[idx])
+-        delta = _wrap_to_pi(phi - prev)
+-        acc += delta
+-        prev = phi
+-        if modulation[idx] < min_modulation:
+-            out.append(acc)
++    acc: float | None = None
++    prev: float = 0.0
++
++    for phi_raw, mod_raw in zip(wrapped_phase, modulation):
++        phi = float(phi_raw)
++        mod = float(mod_raw)
++        if not _is_valid(phi, mod, min_modulation):
++            out.append(math.nan)
++            continue
++        if acc is None:
++            acc = phi
+         else:
+-            out.append(acc)
++            acc += _wrap_to_pi(phi - prev)
++        prev = phi
++        out.append(acc)
+ 
+     return out

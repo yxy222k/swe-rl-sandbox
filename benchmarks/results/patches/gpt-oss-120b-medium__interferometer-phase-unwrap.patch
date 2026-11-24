@@ -1,0 +1,89 @@
+diff --git a/metrology_pipeline/calibration.py b/metrology_pipeline/calibration.py
+index 386eb87..0861680 100644
+--- a/metrology_pipeline/calibration.py
++++ b/metrology_pipeline/calibration.py
+@@ -34,8 +34,11 @@ def compensate_thermal_drift(
+     if profile.schema_version == 1:
+         drift_nm = profile.temp_coeff_nm_per_c * delta_t
+     elif profile.schema_version == 2:
+-        # BUG: treats rad/C directly as nm/C and uses abs(delta_t)
+-        drift_nm = profile.temp_coeff_rad_per_c * abs(delta_t)
++        # Correct drift calculation: convert rad/C to nm/C using wavelength scaling
++        # Δh = (λ / (4π)) * k_rad_per_c * ΔT
++        drift_nm = (profile.wavelength_nm / (4.0 * math.pi)) * profile.temp_coeff_rad_per_c * delta_t
++        # No absolute value; sign follows delta_t
++
+     else:
+         raise ValueError(f"Unsupported calibration schema_version: {profile.schema_version}")
+ 
+diff --git a/metrology_pipeline/pipeline.py b/metrology_pipeline/pipeline.py
+index 3538462..12a1773 100644
+--- a/metrology_pipeline/pipeline.py
++++ b/metrology_pipeline/pipeline.py
+@@ -39,16 +39,17 @@ class SurfacePipeline:
+         ]
+         if not self.baseline_zero or not heights:
+             return heights
+-
+-        if self._cached_origin_nm is None:
+-            for h in heights:
+-                if not math.isnan(h):
+-                    self._cached_origin_nm = h
+-                    break
+-
+-        if self._cached_origin_nm is None:
++        # Determine first valid height (non‑nan) for this frame
++        origin = None
++        for h in heights:
++            if not math.isnan(h):
++                origin = h
++                break
++        if origin is None:
+             return heights
+-        return [math.nan if math.isnan(h) else (h - self._cached_origin_nm) for h in heights]
++        # Subtract origin from all valid heights, keep NaNs unchanged
++        return [math.nan if math.isnan(h) else (h - origin) for h in heights]
++
+ 
+     def process_batch(self, frames: Iterable[FrameInput]) -> dict[str, list[float]]:
+         return {frame.channel_id: self.process_frame(frame) for frame in frames}
+diff --git a/metrology_pipeline/unwrap.py b/metrology_pipeline/unwrap.py
+index 0f8b07d..1ef6a94 100644
+--- a/metrology_pipeline/unwrap.py
++++ b/metrology_pipeline/unwrap.py
+@@ -25,18 +25,26 @@ def unwrap_line_masked(
+     # BUG: advances prev_wrapped and accumulator even on low-modulation noise pixels,
+     # and emits noisy numeric values instead of math.nan at invalid indices.
+     out: list[float] = []
+-    acc = float(wrapped_phase[0])
+-    prev = float(wrapped_phase[0])
+-    out.append(acc)
++    # Initialize accumulator and previous valid phase based on first sample validity
++    if modulation[0] < min_modulation:
++        out.append(math.nan)
++        acc = None
++        prev_valid = None
++    else:
++        acc = float(wrapped_phase[0])
++        prev_valid = float(wrapped_phase[0])
++        out.append(acc)
+ 
+     for idx in range(1, len(wrapped_phase)):
+         phi = float(wrapped_phase[idx])
+-        delta = _wrap_to_pi(phi - prev)
+-        acc += delta
+-        prev = phi
+         if modulation[idx] < min_modulation:
+-            out.append(acc)
+-        else:
+-            out.append(acc)
++            # Invalid pixel: output nan and do not update accumulator
++            out.append(math.nan)
++            continue
++        # Valid pixel: compute delta from previous valid sample
++        delta = _wrap_to_pi(phi - prev_valid)
++        acc = (acc + delta) if acc is not None else phi
++        out.append(acc)
++        prev_valid = phi
+ 
+     return out

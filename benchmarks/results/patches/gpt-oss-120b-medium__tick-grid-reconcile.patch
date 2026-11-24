@@ -1,0 +1,47 @@
+diff --git a/grid_ledger/reconciler.py b/grid_ledger/reconciler.py
+index d839a24..986ef53 100644
+--- a/grid_ledger/reconciler.py
++++ b/grid_ledger/reconciler.py
+@@ -46,7 +46,7 @@ class GridReconciler:
+             return
+ 
+         if ev.kind == "FILL":
+-            dedup_key = (ev.order_id, ev.ts_ms)
++            dedup_key = (ev.order_id, ev.trade_id)
+             if dedup_key in self._seen_fills:
+                 return
+             self._seen_fills.add(dedup_key)
+@@ -68,8 +68,13 @@ class GridReconciler:
+             if ev.order_id in self._orders:
+                 side, lim_qty, lim_px = self._orders[ev.order_id]
+                 if side == "BUY":
+-                    # BUG: releases full limit notional even after partial fills, and breaks on out-of-order fills
+-                    self.locked_cash_micro -= lim_qty * lim_px
++                    # Release only the unfilled reservation to avoid double-release.
++                    filled = self._filled_lots.get(ev.order_id, 0)
++                    remaining = lim_qty - filled
++                    if remaining > 0:
++                        self.locked_cash_micro -= remaining * lim_px
++                # Remove the order to prevent further lock adjustments on later fills.
++                del self._orders[ev.order_id]
+             return
+ 
+         raise ValueError(f"Unknown event kind: {ev.kind}")
+diff --git a/grid_ledger/ticks.py b/grid_ledger/ticks.py
+index 57d061b..7b6a6a6 100644
+--- a/grid_ledger/ticks.py
++++ b/grid_ledger/ticks.py
+@@ -3,8 +3,11 @@ from __future__ import annotations
+ 
+ def compute_fee_micro(gross_micro: int, fee_bps: int) -> int:
+     """Compute signed fee in micro-quote units (positive = fee paid, negative = rebate earned)."""
+-    # BUG: float math + abs(fee_bps) turns maker rebates (-2 bps) into positive charges
+-    return int(round(gross_micro * (abs(fee_bps) / 10_000.0)))
++    # Fixed: deterministic integer rounding half-away-from-zero with correct sign
++    # Compute absolute fee in micro-units with rounding: (abs(gross * fee_bps) + 5_000) // 10_000
++    # Then apply sign of fee_bps
++    abs_fee = (abs(gross_micro * fee_bps) + 5_000) // 10_000
++    return abs_fee if fee_bps >= 0 else -abs_fee
+ 
+ 
+ def compute_fill_cash_delta(side: str, qty_lots: int, price_micro: int, fee_bps: int) -> int:

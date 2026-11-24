@@ -1,0 +1,100 @@
+diff --git a/grid_ledger/reconciler.py b/grid_ledger/reconciler.py
+index d839a24..262f7b5 100644
+--- a/grid_ledger/reconciler.py
++++ b/grid_ledger/reconciler.py
+@@ -34,19 +34,31 @@ class GridReconciler:
+         self.base_lots = int(initial_base_lots)
+         self._orders: dict[str, tuple[str, int, int]] = {}
+         self._filled_lots: dict[str, int] = {}
+-        # BUG: deduplicates by (order_id, ts_ms) instead of (order_id, trade_id)
+-        self._seen_fills: set[tuple[str, int]] = set()
++        self._seen_fills: set[tuple[str, str]] = set()
++        self._order_locked_cash: dict[str, int] = {}
++        self._canceled_orders: set[str] = set()
+ 
+     def apply(self, ev: LedgerEvent) -> None:
+         if ev.kind == "ORDER_OPEN":
++            if ev.order_id in self._orders:
++                return
+             self._orders[ev.order_id] = (ev.side, ev.limit_qty_lots, ev.limit_price_micro)
+             self._filled_lots.setdefault(ev.order_id, 0)
+             if ev.side == "BUY":
+-                self.locked_cash_micro += ev.limit_qty_lots * ev.limit_price_micro
++                if ev.order_id in self._canceled_orders:
++                    self._order_locked_cash[ev.order_id] = 0
++                else:
++                    filled = self._filled_lots.get(ev.order_id, 0)
++                    unfilled = max(0, ev.limit_qty_lots - filled)
++                    locked = unfilled * ev.limit_price_micro
++                    self.locked_cash_micro += locked
++                    self._order_locked_cash[ev.order_id] = locked
++            else:
++                self._order_locked_cash[ev.order_id] = 0
+             return
+ 
+         if ev.kind == "FILL":
+-            dedup_key = (ev.order_id, ev.ts_ms)
++            dedup_key = (ev.order_id, ev.trade_id)
+             if dedup_key in self._seen_fills:
+                 return
+             self._seen_fills.add(dedup_key)
+@@ -58,18 +70,32 @@ class GridReconciler:
+                 self.base_lots += ev.fill_qty_lots
+                 if ev.order_id in self._orders:
+                     _, _, lim_px = self._orders[ev.order_id]
+-                    self.locked_cash_micro -= ev.fill_qty_lots * lim_px
++                    release_micro = min(
++                        self._order_locked_cash.get(ev.order_id, 0),
++                        ev.fill_qty_lots * lim_px,
++                    )
++                    self.locked_cash_micro -= release_micro
++                    self._order_locked_cash[ev.order_id] -= release_micro
+             else:
+                 self.base_lots -= ev.fill_qty_lots
+             self._filled_lots[ev.order_id] = self._filled_lots.get(ev.order_id, 0) + ev.fill_qty_lots
+             return
+ 
+         if ev.kind == "ORDER_CANCELED":
++            if ev.order_id in self._canceled_orders:
++                return
++            self._canceled_orders.add(ev.order_id)
+             if ev.order_id in self._orders:
+                 side, lim_qty, lim_px = self._orders[ev.order_id]
+                 if side == "BUY":
+-                    # BUG: releases full limit notional even after partial fills, and breaks on out-of-order fills
+-                    self.locked_cash_micro -= lim_qty * lim_px
++                    filled = self._filled_lots.get(ev.order_id, 0)
++                    unfilled_lots = max(0, lim_qty - filled)
++                    release_micro = min(
++                        self._order_locked_cash.get(ev.order_id, 0),
++                        unfilled_lots * lim_px,
++                    )
++                    self.locked_cash_micro -= release_micro
++                    self._order_locked_cash[ev.order_id] -= release_micro
+             return
+ 
+         raise ValueError(f"Unknown event kind: {ev.kind}")
+diff --git a/grid_ledger/ticks.py b/grid_ledger/ticks.py
+index 57d061b..c7de4ce 100644
+--- a/grid_ledger/ticks.py
++++ b/grid_ledger/ticks.py
+@@ -3,15 +3,16 @@ from __future__ import annotations
+ 
+ def compute_fee_micro(gross_micro: int, fee_bps: int) -> int:
+     """Compute signed fee in micro-quote units (positive = fee paid, negative = rebate earned)."""
+-    # BUG: float math + abs(fee_bps) turns maker rebates (-2 bps) into positive charges
+-    return int(round(gross_micro * (abs(fee_bps) / 10_000.0)))
++    n = abs(gross_micro * fee_bps)
++    abs_fee = (n + 5_000) // 10_000
++    return -abs_fee if fee_bps < 0 else abs_fee
+ 
+ 
+ def compute_fill_cash_delta(side: str, qty_lots: int, price_micro: int, fee_bps: int) -> int:
+     """Return signed change to total cash_micro for a fill."""
+     if qty_lots <= 0 or price_micro <= 0:
+         raise ValueError("qty_lots and price_micro must be positive integers")
+-    gross = int(float(qty_lots) * float(price_micro))
++    gross = qty_lots * price_micro
+     fee = compute_fee_micro(gross, fee_bps)
+     if side == "BUY":
+         return -(gross + fee)

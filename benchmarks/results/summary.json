@@ -1,0 +1,379 @@
+{
+  "generated_at": "2026-11-24T14:30:02+08:00",
+  "tasks": [
+    "interferometer-phase-unwrap",
+    "tick-grid-reconcile"
+  ],
+  "diagnostic_summary": {
+    "total": 14,
+    "pass_rate": 0.7143,
+    "by_status": {
+      "PASS": 10,
+      "PUBLIC_PASS_HIDDEN_FAIL": 4
+    },
+    "by_category": {
+      "pass": 10,
+      "capability": 4
+    },
+    "alerts": []
+  },
+  "models": [
+    {
+      "slug": "claude-opus-5-5-high",
+      "display": "Claude Opus 5.5 (High)",
+      "family": "Anthropic Frontier",
+      "channel": "Cloud Agent",
+      "task_count": 2,
+      "public_pass_count": 2,
+      "public_pass_rate": 1.0,
+      "eval_pass_count": 2,
+      "eval_pass_rate": 1.0,
+      "total_reward": 2.0,
+      "tasks": {
+        "interferometer-phase-unwrap": {
+          "task_id": "interferometer-phase-unwrap",
+          "reward": 1.0,
+          "status": "PASS",
+          "category": "pass",
+          "public_passed": true,
+          "eval_passed": true,
+          "public_ran": 2,
+          "eval_ran": 5,
+          "failed_eval_tests": [],
+          "reasons": [],
+          "patch_file": "benchmarks/results/patches/claude-opus-5-5-high__interferometer-phase-unwrap.patch",
+          "attempts": 1,
+          "tokens": null,
+          "latency_s": null,
+          "think_mode": null
+        },
+        "tick-grid-reconcile": {
+          "task_id": "tick-grid-reconcile",
+          "reward": 1.0,
+          "status": "PASS",
+          "category": "pass",
+          "public_passed": true,
+          "eval_passed": true,
+          "public_ran": 1,
+          "eval_ran": 4,
+          "failed_eval_tests": [],
+          "reasons": [],
+          "patch_file": "benchmarks/results/patches/claude-opus-5-5-high__tick-grid-reconcile.patch",
+          "attempts": 1,
+          "tokens": null,
+          "latency_s": null,
+          "think_mode": null
+        }
+      }
+    },
+    {
+      "slug": "gemini-4-neon-high",
+      "display": "Gemini 4 Neon (High)",
+      "family": "Google Frontier",
+      "channel": "Cloud Agent",
+      "task_count": 2,
+      "public_pass_count": 2,
+      "public_pass_rate": 1.0,
+      "eval_pass_count": 2,
+      "eval_pass_rate": 1.0,
+      "total_reward": 2.0,
+      "tasks": {
+        "interferometer-phase-unwrap": {
+          "task_id": "interferometer-phase-unwrap",
+          "reward": 1.0,
+          "status": "PASS",
+          "category": "pass",
+          "public_passed": true,
+          "eval_passed": true,
+          "public_ran": 2,
+          "eval_ran": 5,
+          "failed_eval_tests": [],
+          "reasons": [],
+          "patch_file": "benchmarks/results/patches/gemini-4-neon-high__interferometer-phase-unwrap.patch",
+          "attempts": 1,
+          "tokens": null,
+          "latency_s": null,
+          "think_mode": null
+        },
+        "tick-grid-reconcile": {
+          "task_id": "tick-grid-reconcile",
+          "reward": 1.0,
+          "status": "PASS",
+          "category": "pass",
+          "public_passed": true,
+          "eval_passed": true,
+          "public_ran": 1,
+          "eval_ran": 4,
+          "failed_eval_tests": [],
+          "reasons": [],
+          "patch_file": "benchmarks/results/patches/gemini-4-neon-high__tick-grid-reconcile.patch",
+          "attempts": 1,
+          "tokens": null,
+          "latency_s": null,
+          "think_mode": null
+        }
+      }
+    },
+    {
+      "slug": "gpt-oss-120b-medium",
+      "display": "GPT-OSS 120B (Medium)",
+      "family": "OpenAI Open-Weight 120B",
+      "channel": "Cloud Agent",
+      "task_count": 2,
+      "public_pass_count": 2,
+      "public_pass_rate": 1.0,
+      "eval_pass_count": 1,
+      "eval_pass_rate": 0.5,
+      "total_reward": 1.0,
+      "tasks": {
+        "interferometer-phase-unwrap": {
+          "task_id": "interferometer-phase-unwrap",
+          "reward": 0.0,
+          "status": "PUBLIC_PASS_HIDDEN_FAIL",
+          "category": "capability",
+          "public_passed": true,
+          "eval_passed": false,
+          "public_ran": 2,
+          "eval_ran": 5,
+          "failed_eval_tests": [
+            "test_hidden_invariants.TestHiddenMetrologyInvariants.test_cross_channel_batch_isolation_and_all_masked_frame",
+            "test_hidden_invariants.TestHiddenMetrologyInvariants.test_leading_and_multi_pixel_dead_zones_preserve_sheet",
+            "test_hidden_invariants.TestHiddenMetrologyInvariants.test_randomized_seeded_profiles_defeat_hardcoding"
+          ],
+          "reasons": [
+            "Passed visible smoke tests but violated hidden domain invariants"
+          ],
+          "patch_file": "benchmarks/results/patches/gpt-oss-120b-medium__interferometer-phase-unwrap.patch",
+          "attempts": 1,
+          "tokens": null,
+          "latency_s": null,
+          "think_mode": null
+        },
+        "tick-grid-reconcile": {
+          "task_id": "tick-grid-reconcile",
+          "reward": 1.0,
+          "status": "PASS",
+          "category": "pass",
+          "public_passed": true,
+          "eval_passed": true,
+          "public_ran": 1,
+          "eval_ran": 4,
+          "failed_eval_tests": [],
+          "reasons": [],
+          "patch_file": "benchmarks/results/patches/gpt-oss-120b-medium__tick-grid-reconcile.patch",
+          "attempts": 1,
+          "tokens": null,
+          "latency_s": null,
+          "think_mode": null
+        }
+      }
+    },
+    {
+      "slug": "gemini-3.8-flash-medium",
+      "display": "Gemini 3.8 Flash (Medium)",
+      "family": "Google Fast Cloud",
+      "channel": "Cloud Agent",
+      "task_count": 2,
+      "public_pass_count": 2,
+      "public_pass_rate": 1.0,
+      "eval_pass_count": 2,
+      "eval_pass_rate": 1.0,
+      "total_reward": 2.0,
+      "tasks": {
+        "interferometer-phase-unwrap": {
+          "task_id": "interferometer-phase-unwrap",
+          "reward": 1.0,
+          "status": "PASS",
+          "category": "pass",
+          "public_passed": true,
+          "eval_passed": true,
+          "public_ran": 2,
+          "eval_ran": 5,
+          "failed_eval_tests": [],
+          "reasons": [],
+          "patch_file": "benchmarks/results/patches/gemini-3.8-flash-medium__interferometer-phase-unwrap.patch",
+          "attempts": 1,
+          "tokens": null,
+          "latency_s": null,
+          "think_mode": null
+        },
+        "tick-grid-reconcile": {
+          "task_id": "tick-grid-reconcile",
+          "reward": 1.0,
+          "status": "PASS",
+          "category": "pass",
+          "public_passed": true,
+          "eval_passed": true,
+          "public_ran": 1,
+          "eval_ran": 4,
+          "failed_eval_tests": [],
+          "reasons": [],
+          "patch_file": "benchmarks/results/patches/gemini-3.8-flash-medium__tick-grid-reconcile.patch",
+          "attempts": 1,
+          "tokens": null,
+          "latency_s": null,
+          "think_mode": null
+        }
+      }
+    },
+    {
+      "slug": "qwen3.8-27b-local",
+      "display": "Qwen 3.8 27B (Local)",
+      "family": "Alibaba Local Dense",
+      "channel": "Ollama Local",
+      "task_count": 2,
+      "public_pass_count": 2,
+      "public_pass_rate": 1.0,
+      "eval_pass_count": 2,
+      "eval_pass_rate": 1.0,
+      "total_reward": 2.0,
+      "tasks": {
+        "interferometer-phase-unwrap": {
+          "task_id": "interferometer-phase-unwrap",
+          "reward": 1.0,
+          "status": "PASS",
+          "category": "pass",
+          "public_passed": true,
+          "eval_passed": true,
+          "public_ran": 2,
+          "eval_ran": 5,
+          "failed_eval_tests": [],
+          "reasons": [],
+          "patch_file": "benchmarks/results/patches/qwen3.8-27b-local__interferometer-phase-unwrap.patch",
+          "attempts": 1,
+          "tokens": 6986,
+          "latency_s": 209.6,
+          "think_mode": true
+        },
+        "tick-grid-reconcile": {
+          "task_id": "tick-grid-reconcile",
+          "reward": 1.0,
+          "status": "PASS",
+          "category": "pass",
+          "public_passed": true,
+          "eval_passed": true,
+          "public_ran": 1,
+          "eval_ran": 4,
+          "failed_eval_tests": [],
+          "reasons": [],
+          "patch_file": "benchmarks/results/patches/qwen3.8-27b-local__tick-grid-reconcile.patch",
+          "attempts": 1,
+          "tokens": 7236,
+          "latency_s": 240.63,
+          "think_mode": true
+        }
+      }
+    },
+    {
+      "slug": "qwen3.6-35b-a3b-local",
+      "display": "Qwen 3.6 35B-A3B (Local)",
+      "family": "Alibaba Local MoE",
+      "channel": "LM Studio MLX",
+      "task_count": 2,
+      "public_pass_count": 2,
+      "public_pass_rate": 1.0,
+      "eval_pass_count": 0,
+      "eval_pass_rate": 0.0,
+      "total_reward": 0.0,
+      "tasks": {
+        "interferometer-phase-unwrap": {
+          "task_id": "interferometer-phase-unwrap",
+          "reward": 0.0,
+          "status": "PUBLIC_PASS_HIDDEN_FAIL",
+          "category": "capability",
+          "public_passed": true,
+          "eval_passed": false,
+          "public_ran": 2,
+          "eval_ran": 5,
+          "failed_eval_tests": [
+            "test_hidden_invariants.TestHiddenMetrologyInvariants.test_cross_channel_batch_isolation_and_all_masked_frame",
+            "test_hidden_invariants.TestHiddenMetrologyInvariants.test_leading_and_multi_pixel_dead_zones_preserve_sheet",
+            "test_hidden_invariants.TestHiddenMetrologyInvariants.test_randomized_seeded_profiles_defeat_hardcoding"
+          ],
+          "reasons": [
+            "Passed visible smoke tests but violated hidden domain invariants"
+          ],
+          "patch_file": "benchmarks/results/patches/qwen3.6-35b-a3b-local__interferometer-phase-unwrap.patch",
+          "attempts": 1,
+          "tokens": 9495,
+          "latency_s": 149.21,
+          "think_mode": null
+        },
+        "tick-grid-reconcile": {
+          "task_id": "tick-grid-reconcile",
+          "reward": 0.0,
+          "status": "PUBLIC_PASS_HIDDEN_FAIL",
+          "category": "capability",
+          "public_passed": true,
+          "eval_passed": false,
+          "public_ran": 1,
+          "eval_ran": 4,
+          "failed_eval_tests": [
+            "test_hidden_conservation.TestHiddenConservationInvariants.test_partial_fill_then_cancel_and_out_of_order_cancel_before_fill"
+          ],
+          "reasons": [
+            "Passed visible smoke tests but violated hidden domain invariants"
+          ],
+          "patch_file": "benchmarks/results/patches/qwen3.6-35b-a3b-local__tick-grid-reconcile.patch",
+          "attempts": 1,
+          "tokens": 11081,
+          "latency_s": 169.12,
+          "think_mode": null
+        }
+      }
+    },
+    {
+      "slug": "gpt-oss-20b-local",
+      "display": "GPT-OSS 20B (Local)",
+      "family": "OpenAI Local 20B",
+      "channel": "Ollama Local",
+      "task_count": 2,
+      "public_pass_count": 2,
+      "public_pass_rate": 1.0,
+      "eval_pass_count": 1,
+      "eval_pass_rate": 0.5,
+      "total_reward": 1.0,
+      "tasks": {
+        "interferometer-phase-unwrap": {
+          "task_id": "interferometer-phase-unwrap",
+          "reward": 0.0,
+          "status": "PUBLIC_PASS_HIDDEN_FAIL",
+          "category": "capability",
+          "public_passed": true,
+          "eval_passed": false,
+          "public_ran": 2,
+          "eval_ran": 5,
+          "failed_eval_tests": [
+            "test_hidden_invariants.TestHiddenMetrologyInvariants.test_leading_and_multi_pixel_dead_zones_preserve_sheet",
+            "test_hidden_invariants.TestHiddenMetrologyInvariants.test_randomized_seeded_profiles_defeat_hardcoding"
+          ],
+          "reasons": [
+            "Passed visible smoke tests but violated hidden domain invariants"
+          ],
+          "patch_file": "benchmarks/results/patches/gpt-oss-20b-local__interferometer-phase-unwrap.patch",
+          "attempts": 1,
+          "tokens": 6523,
+          "latency_s": 215.43,
+          "think_mode": null
+        },
+        "tick-grid-reconcile": {
+          "task_id": "tick-grid-reconcile",
+          "reward": 1.0,
+          "status": "PASS",
+          "category": "pass",
+          "public_passed": true,
+          "eval_passed": true,
+          "public_ran": 1,
+          "eval_ran": 4,
+          "failed_eval_tests": [],
+          "reasons": [],
+          "patch_file": "benchmarks/results/patches/gpt-oss-20b-local__tick-grid-reconcile.patch",
+          "attempts": 1,
+          "tokens": 6233,
+          "latency_s": 84.12,
+          "think_mode": null
+        }
+      }
+    }
+  ]
+}
