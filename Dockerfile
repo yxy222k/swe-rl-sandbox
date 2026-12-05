@@ -14,6 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git \
     && useradd -m -u 1000 -s /bin/bash agent
 
 WORKDIR /workspace
+RUN chown agent:agent /workspace
 COPY --chown=agent:agent tasks/${TASK_ID}/TASK.md /workspace/TASK.md
 COPY --chown=agent:agent tasks/${TASK_ID}/repo/ /workspace/
 
